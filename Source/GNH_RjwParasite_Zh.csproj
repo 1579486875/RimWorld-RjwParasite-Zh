@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ════════════════════════════════════════════════════════════════════════
+   RJW 寄生虫 中文补全 / GNH_RjwParasite_Zh
+   编译配置（2026-11-27 补建：此前本模组只有 Source/*.cs + 直接产出的 DLL，
+   没有工程文件，导致 DLL 的 AssemblyVersion 是 0.0.0.0，且无法复现构建）
+  ════════════════════════════════════════════════════════════════════════
+
+   目标框架：net48
+     RimWorld 1.6 跑在 Unity 的 Mono 上，必须 net48。
+     RimWorld 1.7（Waylith 引擎 + .NET 10）实测可直接加载 net48 产物
+     —— 游戏本体与 0Harmony 都是弱名称程序集，不参与绑定校验。
+     两版共用同一份产物，不必分叉。
+
+   ⚠ 本工程【不引用】RimJobWorldparasite.dll
+     源码里的目标类型/方法全部用 AccessTools 按字符串探测：
+         AccessTools.Method("rjwparasite.HediffComp_InfectionSource:Describe", ...)
+     探测不到就记一条日志然后跳过，不会刷红字。
+     这样做的好处是：编译期不依赖第三方模组，作者改了类名/命名空间也不会编译失败，
+     只是运行时自动让路。所以这里只需要游戏本体 + Harmony + Unity。
+
+   引用来源：..\..\modfix\GNH-LocalFixes\引用\
+     那是本机维护的一份 1.6 引擎快照，五个 dll 与 D:\RimWorld-1.6 逐哈希一致
+     （由 GNH-LocalFixes 的 工具\check-refs-baseline.py 校验）。
+     换机器若路径不同，用 -p:RefsDir="你的引用目录" 覆盖。
+
+   编译：
+     dotnet build Source\GNH_RjwParasite_Zh.csproj -c Release
+   产物直接落到 ..\Assemblies\GNH_RjwParasite_Zh.dll（游戏只从 Assemblies\ 加载）。
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <!-- 钉死语言版本：写 latest 会随 SDK 漂移，换机器可能编出不同语义 -->
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>GNH_RjwParasite_Zh</AssemblyName>
+    <RootNamespace>GNH.RjwParasiteZh</RootNamespace>
+    <!-- 这一行在本工程【真正生效】（没有 GenerateAssemblyInfo=false，
+         也没有 Source\AssemblyInfo.cs），改多少 DLL 里就是多少。
+         ⚠ 升版本号时同时改 About\About.xml 的 <modVersion>。 -->
+    <Version>1.0.0</Version>
+
+    <OutputPath>..\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RefsDir Condition="'$(RefsDir)' == ''">..\..\modfix\GNH-LocalFixes\引用</RefsDir>
+  </PropertyGroup>
+
+  <Target Name="RjwZhValidateRefs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(RefsDir)\Assembly-CSharp.dll')"
+           Text="找不到 $(RefsDir)\Assembly-CSharp.dll。请用 -p:RefsDir=&quot;含 Assembly-CSharp.dll 的目录&quot; 指定（可用 &lt;RimWorld&gt;\RimWorldWin64_Data\Managed）。" />
+    <Error Condition="!Exists('$(RefsDir)\0Harmony.dll')"
+           Text="找不到 $(RefsDir)\0Harmony.dll。请用 -p:RefsDir=&quot;...&quot; 指定。" />
+  </Target>
+
+  <!-- ⚠ 本 csproj 与 .cs 同在 Source\ 目录下，所以 glob 用 *.cs（不是 Source\**\*.cs）。
+       2026-11-27 踩过：写成 Source\**\*.cs 时相对路径变成 Source\Source\**，
+       一个文件都没匹配到 —— dotnet build 仍报「成功」、0 警告 0 错误，
+       但产物是个 typeCount=1 / methodCount=0 的空程序集。靠 DecompilerServer
+       读出方法数才发现。以后凡是新建 csproj，必须核对产物里的方法数不为 0。 -->
+  <ItemGroup>
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(RefsDir)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(RefsDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(RefsDir)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(RefsDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(RefsDir)\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+</Project>

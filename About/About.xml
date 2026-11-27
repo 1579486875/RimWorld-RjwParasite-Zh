@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+	<name>RJW 寄生虫 中文补全</name>
+	<author>大赢经直插白皮赢道</author>
+	<packageId>gnh.cn.cys.rjwparasite.zh</packageId>
+	<modVersion>1.0.0</modVersion>
+	<supportedVersions>
+		<li>1.6</li>
+		<li>1.7</li>
+	</supportedVersions>
+	<modDependencies>
+		<li>
+			<packageId>brrainz.harmony</packageId>
+			<displayName>Harmony</displayName>
+		</li>
+	</modDependencies>
+	<loadAfter>
+		<li>brrainz.harmony</li>
+		<li>rjwparasite</li>
+	</loadAfter>
+	<description>给「RimJobWorld - Parasite（淫欲寄生虫疾病）」补上 XML 翻不到的那半句。
+
+【它解决什么】
+寄生虫的健康状态提示框里原本是：
+    感染来源：before it arrived (generated with it)（0秒前）
+前半句是中文（走 Keyed），冒号后面那截由 DLL 直接拼字符串，XML 改不动。
+本补丁把它换成中文：
+    感染来源：随生成而来（0秒前）
+    感染来源：与某只虫交配（2小时前）
+    感染来源：遭某某袭击（1天前）
+    感染来源：主动吞入（3分钟前）
+
+【为什么 XML 翻不了】
+反编译 rjwparasite.HediffComp_InfectionSource.Describe() 可见：
+    return "RJW_ParasiteCaughtFromAgo".Translate(source, 时间);
+source 是纯数据字符串，由 parasite_spreader 各处直接传入，从未经过 Translator：
+    spawn_with()      -> "before it arrived (generated with it)"
+    on_ingest()       -> "willingly letting it in"
+    TryAttackGroup()  -> "an attack by " + 袭击者名字
+    DescribeSource()  -> "sex with " + 名字，或 "filth during sex"
+这些是编译进 DLL 的常量，只能运行时替换。
+
+【安全性】
+· 只挂一个 Postfix 到 Describe()，只改返回字符串，不碰任何游戏逻辑
+· 目标方法用反射探测，原模组没装 / 改了方法名时自动跳过，不刷红字
+· 不修改原模组的任何文件，卸载即恢复原样，不影响存档
+
+【装法】
+1. 装 Harmony 和 RimJobWorld - Parasite
+2. 本补丁排在两者之后
+3. 重启游戏</description>
+</ModMetaData>

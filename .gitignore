@@ -1,0 +1,13 @@
+# 构建产物
+obj/
+bin/
+
+# 历史备份（含旧 DLL 快照，不入库）
+备份/
+
+# 编辑器/系统杂项
+.vs/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
