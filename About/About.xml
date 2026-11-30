@@ -17,7 +17,7 @@
 	</modDependencies>
 	<loadAfter>
 		<li>brrainz.harmony</li>
-		<li>rjwparasite</li>
+		<li>rjw.parasite</li>
 	</loadAfter>
 	<description>给「RimJobWorld - Parasite（淫欲寄生虫疾病）」补上 XML 翻不到的那半句。
 
