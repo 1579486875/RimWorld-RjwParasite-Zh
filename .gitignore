@@ -11,3 +11,10 @@ bin/
 *.suo
 Thumbs.db
 desktop.ini
+
+# 带时间戳的备份（2026-12-06 补，这一条已经漏过三次）
+*.bak
+*.bak-*
+*.bak2-*
+*.bak_*
+*_bak_*
