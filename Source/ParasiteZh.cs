@@ -38,14 +38,43 @@ using Verse;
 namespace GNH.RjwParasiteZh
 {
     /// <summary>
-    /// 加载入口。<see cref="StaticConstructorOnStartup"/> 由 CLR 保证只跑一次，
-    /// 所以补丁不会像 Mod 子类构造函数那样被重复安装（重复安装会让补丁层层叠加）。
+    /// 加载入口。
+    ///
+    /// ⚠ 2026-12-05 从 <c>[StaticConstructorOnStartup]</c> 改成 <c>Mod</c> 子类构造函数。
+    ///
+    /// 为什么换（与 Allure 汉化补丁同一次发现）：
+    ///   原来那种写法在本机 1.7 上**实测不执行** ——
+    ///   dll 已加载、没有任何加载错误，但日志里连一条 <c>[寄生虫汉化]</c> 都没有
+    ///   （连「没找到 Describe」那条 Message 都没打，说明整个静态构造根本没跑）。
+    ///   同期 GNH 本地修复合集的 <c>Mod</c> 构造函数里 15 个补丁类全部装好，
+    ///   所以换同一个入口。
+    ///
+    /// ⚠ 2026-12-06 订正：上面那句「静态构造在 1.7 上不执行」下得太绝对。
+    ///   实测 `Mods\` 下有 822 个 `.cs` 在用 `[StaticConstructorOnStartup]`（NMM / RJW 系 /
+    ///   Performance Fish / HAR 自己……），如果它真不执行，整个游戏都是废的。
+    ///   反编译 `Verse.GenTypes.AllActiveAssemblies` 确认它会遍历每个已加载模组的 assembly，
+    ///   而 `ModAssemblyHandler.ReloadAll` 每加载一个就 `GenTypes.ClearCache()`。
+    ///   ⇒ **特性整体是工作的**。这个 dll 当时为什么不跑，**原因没完全定位**，
+    ///   最可能是 `AllTypesWithAttribute&lt;TAttr&gt;()` 的 `cachedTypesWithAttribute` 缓存问题
+    ///   （`CallAll()` 只调一次，不重扫）。
+    ///   **修法保留（Mod 子类确实有效），结论收窄。**
+    ///
+    /// 守卫：<c>Mod</c> 构造函数不像静态构造那样受 CLR「只执行一次」保护 ——
+    /// 构造函数抛异常后会被重试，而 Harmony 补丁是叠加的，重试会在同一方法上再套一层
+    /// Postfix。所以必须有静态标志。
     /// </summary>
-    [StaticConstructorOnStartup]
-    public static class Bootstrap
+    public class ParasiteZhMod : Mod
     {
-        static Bootstrap()
+        private static bool installed;
+
+        public ParasiteZhMod(ModContentPack content) : base(content)
         {
+            if (installed)
+            {
+                return;
+            }
+            installed = true;
+
             try
             {
                 var harmony = new Harmony("gnh.cn.cys.rjwparasite.zh");
